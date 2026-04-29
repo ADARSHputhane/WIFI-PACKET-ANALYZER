@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PCAP.SCAN // WiFi Packet Analyzer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&family=Major+Mono+Display&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body>
+  <div class="grid-bg"></div>
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark">▮▮</span>
+      <span class="brand-name">PCAP.SCAN</span>
+      <span class="brand-tag">// WiFi Packet Analyzer v1.0</span>
+    </div>
+    <div class="status">
+      <span class="dot dot-live"></span>
+      <span id="status-text">SYSTEM READY</span>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <h1 class="title">
+        <span class="title-line">DEEP-INSPECT</span>
+        <span class="title-line accent">WIRELESS TRAFFIC.</span>
+      </h1>
+      <p class="subtitle">
+        Upload a PCAP. Detect deauth attacks, ARP spoofing, port scans, beacon
+        floods, and rogue APs. Get an AI-generated analyst briefing powered
+        by Hugging Face.
+      </p>
+    </section>
+
+    <section class="upload-section">
+      <div class="upload-card" id="drop-zone">
+        <div class="upload-corners">
+          <span class="c c-tl"></span><span class="c c-tr"></span>
+          <span class="c c-bl"></span><span class="c c-br"></span>
+        </div>
+        <div class="upload-content">
+          <div class="upload-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+              <path d="M12 3v12m0-12l-4 4m4-4l4 4M3 17v2a2 2 0 002 2h14a2 2 0 002-2v-2"/>
+            </svg>
+          </div>
+          <p class="upload-text">DROP .PCAP / .PCAPNG / .CAP HERE</p>
+          <p class="upload-sub">or</p>
+          <label class="upload-btn">
+            SELECT FILE
+            <input type="file" id="file-input" accept=".pcap,.pcapng,.cap" hidden />
+          </label>
+          <p class="upload-meta" id="file-meta">No file selected · max 100 MB</p>
+        </div>
+      </div>
+
+      <button class="analyze-btn" id="analyze-btn" disabled>
+        <span>EXECUTE ANALYSIS</span>
+        <span class="arrow">→</span>
+      </button>
+    </section>
+
+    <!-- ===== Live Capture ===== -->
+    <section class="live-section">
+      <div class="live-header">
+        <span class="live-icon">◉</span>
+        <span class="live-title">LIVE CAPTURE</span>
+        <span class="live-badge" id="live-badge">OFFLINE</span>
+      </div>
+      <div class="live-controls">
+        <div class="iface-wrap">
+          <label class="iface-label">INTERFACE</label>
+          <select id="iface-select" class="iface-select">
+            <option value="">— loading interfaces... —</option>
+          </select>
+        </div>
+        <button class="live-btn" id="live-start-btn">START CAPTURE</button>
+        <button class="live-btn live-btn-stop" id="live-stop-btn" disabled>STOP &amp; ANALYZE</button>
+      </div>
+      <div class="live-note" id="live-note">
+        // Requires <a href="https://npcap.com" target="_blank" rel="noopener">Npcap</a> on Windows. Run server as Administrator for best results.
+      </div>
+      <div class="live-stats" id="live-stats" hidden>
+        <div class="live-stat"><span class="ls-label">PACKETS</span><span class="ls-val" id="ls-packets">0</span></div>
+        <div class="live-stat"><span class="ls-label">DURATION</span><span class="ls-val" id="ls-duration">0s</span></div>
+        <div class="live-stat"><span class="ls-label">SRC IPS</span><span class="ls-val" id="ls-ips">0</span></div>
+        <div class="live-stat"><span class="ls-label">DEAUTH</span><span class="ls-val" id="ls-deauth">0</span></div>
+      </div>
+      <div class="live-protocols" id="live-protocols" hidden>
+        <div class="live-proto-bars" id="live-proto-bars"></div>
+      </div>
+    </section>
+
+    <section class="results" id="results" hidden>
+      <!-- Stats grid -->
+      <div class="block">
+        <div class="block-header">
+          <span class="block-num">01</span>
+          <span class="block-title">CAPTURE OVERVIEW</span>
+        </div>
+        <div class="stats-grid" id="stats-grid"></div>
+      </div>
+
+      <!-- Threats -->
+      <div class="block">
+        <div class="block-header">
+          <span class="block-num">02</span>
+          <span class="block-title">DETECTED THREATS</span>
+          <span class="block-count" id="threat-count">0</span>
+        </div>
+        <div class="threats-list" id="threats-list"></div>
+      </div>
+
+      <!-- AI summary -->
+      <div class="block">
+        <div class="block-header">
+          <span class="block-num">03</span>
+          <span class="block-title">AI ANALYST BRIEFING</span>
+          <button class="mini-btn" id="summarize-btn">GENERATE</button>
+        </div>
+        <div class="ai-summary" id="ai-summary">
+          <span class="ai-placeholder">// click GENERATE to invoke Hugging Face summarizer</span>
+        </div>
+      </div>
+
+      <!-- Protocols + Top talkers -->
+      <div class="two-col">
+        <div class="block">
+          <div class="block-header">
+            <span class="block-num">04</span>
+            <span class="block-title">PROTOCOL DISTRIBUTION</span>
+          </div>
+          <div id="proto-bars" class="proto-bars"></div>
+        </div>
+        <div class="block">
+          <div class="block-header">
+            <span class="block-num">05</span>
+            <span class="block-title">TOP TALKERS</span>
+          </div>
+          <div id="top-talkers" class="talkers"></div>
+        </div>
+      </div>
+
+      <!-- Timeline -->
+      <div class="block">
+        <div class="block-header">
+          <span class="block-num">06</span>
+          <span class="block-title">PACKETS / SECOND</span>
+        </div>
+        <div id="timeline" class="timeline"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span>FLASK · SCAPY · HUGGING FACE</span>
+    <span>BUILT FOR DEFENSIVE-SECURITY RESEARCH</span>
+  </footer>
+
+  <div class="loader" id="loader" hidden>
+    <div class="loader-box">
+      <div class="loader-bars"><span></span><span></span><span></span><span></span></div>
+      <p id="loader-text">PARSING CAPTURE...</p>
+      <button id="loader-cancel" class="loader-cancel-btn">CANCEL</button>
+    </div>
+  </div>
+
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>

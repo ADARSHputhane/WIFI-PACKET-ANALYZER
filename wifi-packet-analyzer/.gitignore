@@ -1,0 +1,39 @@
+# Byte-compiled / optimized
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual envs
+.venv/
+venv/
+env/
+
+# Conda
+.conda/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+
+# Distribution
+build/
+dist/
+*.egg-info/
+
+# Uploads & captures (keep dir, ignore content)
+data/uploads/*
+!data/uploads/.gitkeep
+data/sample_pcaps/*
+!data/sample_pcaps/.gitkeep
+
+# HF model cache
+.cache/
+~/.cache/huggingface/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Env
+.env
